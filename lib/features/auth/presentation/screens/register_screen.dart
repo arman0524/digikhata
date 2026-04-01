@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/theme_helper.dart';
 import '../../../../core/utils/page_transitions.dart';
+import '../../../../core/utils/input_validators.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/gradient_button.dart';
@@ -136,10 +138,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _sendPhoneOtpForRegistration() async {
     final phone = _phoneController.text.trim();
     final digitsCount = phone.replaceAll(RegExp(r'[^0-9]'), '').length;
-    if (digitsCount < 6 || digitsCount > 15) {
+    if (digitsCount != 10) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Enter a valid phone number to send OTP.'),
+          content: Text('Enter a valid 10-digit phone number to send OTP.'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -421,15 +423,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             }
           },
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return AppStrings.fieldRequired;
-            }
-            final digitsCount = value.replaceAll(RegExp(r'[^0-9]'), '').length;
-            if (digitsCount < 6 || digitsCount > 15) {
-              return AppStrings.invalidPhone;
-            }
-            return null;
+            return InputValidators.validateTenDigitPhone(value);
           },
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 10,
         ),
         const SizedBox(height: AppDimensions.paddingS),
         Row(
@@ -484,13 +481,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return AppStrings.fieldRequired;
-            }
-            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-              return AppStrings.invalidEmail;
-            }
-            return null;
+            return InputValidators.validateGmail(value);
           },
         ),
         const SizedBox(height: AppDimensions.paddingM),
@@ -508,13 +499,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             onPressed: _togglePasswordVisibility,
           ),
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return AppStrings.fieldRequired;
-            }
-            if (value.length < 6) {
-              return AppStrings.passwordTooShort;
-            }
-            return null;
+            return InputValidators.validateStrongPassword(value);
           },
         ),
         const SizedBox(height: AppDimensions.paddingM),

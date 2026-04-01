@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/theme_helper.dart';
 import '../../../../core/utils/page_transitions.dart';
+import '../../../../core/utils/input_validators.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/gradient_button.dart';
@@ -347,79 +349,75 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildPhoneLoginTab() {
     return Form(
       key: _phoneFormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DropdownButtonFormField<String>(
-            initialValue: _selectedDialCode,
-            decoration: const InputDecoration(labelText: 'Country Code'),
-            items: _countryCodes
-                .map(
-                  (country) => DropdownMenuItem<String>(
-                    value: country['code'],
-                    child: Text(country['label']!),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value == null) {
-                return;
-              }
-              setState(() {
-                _selectedDialCode = value;
-              });
-            },
-          ),
-          const SizedBox(height: AppDimensions.paddingM),
-          CustomTextField(
-            label: AppStrings.phoneNumber,
-            hintText: AppStrings.enterPhoneNumber,
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return AppStrings.fieldRequired;
-              }
-
-              final digitsCount = value.replaceAll(RegExp(r'[^0-9]'), '').length;
-              if (digitsCount < 6 || digitsCount > 15) {
-                return AppStrings.invalidPhone;
-              }
-              return null;
-            },
-          ),
-          if (_phoneOtpSent) ...[
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _selectedDialCode,
+              decoration: const InputDecoration(labelText: 'Country Code'),
+              items: _countryCodes
+                  .map(
+                    (country) => DropdownMenuItem<String>(
+                      value: country['code'],
+                      child: Text(country['label']!),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value == null) {
+                  return;
+                }
+                setState(() {
+                  _selectedDialCode = value;
+                });
+              },
+            ),
             const SizedBox(height: AppDimensions.paddingM),
             CustomTextField(
-              label: 'OTP',
-              hintText: 'Enter OTP from SMS',
-              controller: _phoneOtpController,
-              keyboardType: TextInputType.number,
+              label: AppStrings.phoneNumber,
+              hintText: AppStrings.enterPhoneNumber,
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              validator: (value) {
+                return InputValidators.validateTenDigitPhone(value);
+              },
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              maxLength: 10,
             ),
-          ],
-          const SizedBox(height: AppDimensions.paddingL),
-          if (!_phoneOtpSent)
-            GradientButton(
-              text: 'Send OTP',
-              onPressed: _onSendPhoneOtp,
-              isLoading: _isPhoneLoading,
-            )
-          else ...[
-            GradientButton(
-              text: 'Login with OTP',
-              onPressed: _onLoginWithPhoneOtp,
-              isLoading: _isPhoneLoading,
-            ),
-            const SizedBox(height: AppDimensions.paddingS),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: _isPhoneLoading ? null : _onSendPhoneOtp,
-                child: const Text('Resend OTP'),
+            if (_phoneOtpSent) ...[
+              const SizedBox(height: AppDimensions.paddingM),
+              CustomTextField(
+                label: 'OTP',
+                hintText: 'Enter OTP from SMS',
+                controller: _phoneOtpController,
+                keyboardType: TextInputType.number,
               ),
-            ),
+            ],
+            const SizedBox(height: AppDimensions.paddingL),
+            if (!_phoneOtpSent)
+              GradientButton(
+                text: 'Send OTP',
+                onPressed: _onSendPhoneOtp,
+                isLoading: _isPhoneLoading,
+              )
+            else ...[
+              GradientButton(
+                text: 'Login with OTP',
+                onPressed: _onLoginWithPhoneOtp,
+                isLoading: _isPhoneLoading,
+              ),
+              const SizedBox(height: AppDimensions.paddingS),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _isPhoneLoading ? null : _onSendPhoneOtp,
+                  child: const Text('Resend OTP'),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -481,13 +479,7 @@ class _LoginScreenState extends State<LoginScreen> {
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return AppStrings.fieldRequired;
-            }
-            if (!value.contains('@') || !value.contains('.')) {
-              return 'Please enter a valid email';
-            }
-            return null;
+            return InputValidators.validateGmail(value);
           },
         ),
         const SizedBox(height: AppDimensions.paddingM),
@@ -505,10 +497,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _togglePasswordVisibility,
           ),
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return AppStrings.fieldRequired;
-            }
-            return null;
+            return InputValidators.validateStrongPassword(value);
           },
         ),
       ],

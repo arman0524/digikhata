@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/utils/theme_helper.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../core/utils/page_transitions.dart';
+import '../../../../core/utils/input_validators.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/gradient_background.dart';
 import '../../../../shared/widgets/gradient_button.dart';
@@ -364,20 +366,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Gmail is required';
-              }
-
-              final email = value.trim();
-              if (!email.contains('@') || !email.contains('.')) {
-                return 'Enter a valid email address';
-              }
-
-              if (!email.toLowerCase().endsWith('@gmail.com')) {
-                return 'Please enter a valid Gmail ID';
-              }
-
-              return null;
+              return InputValidators.validateGmail(value);
             },
           ),
           const SizedBox(height: AppDimensions.paddingL),
@@ -434,17 +423,10 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
             controller: _phoneController,
             keyboardType: TextInputType.phone,
             validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Phone number is required';
-              }
-
-              final digitsCount = value.replaceAll(RegExp(r'[^0-9]'), '').length;
-              if (digitsCount < 6 || digitsCount > 15) {
-                return 'Enter a valid phone number';
-              }
-
-              return null;
+              return InputValidators.validateTenDigitPhone(value);
             },
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 10,
           ),
           if (_otpSent) ...[
             const SizedBox(height: AppDimensions.paddingM),
